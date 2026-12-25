@@ -1,0 +1,493 @@
+:root {
+  --bg: #05070c;
+  --bg-elev: #080d15;
+  --panel: rgba(9, 16, 25, 0.72);
+  --border: rgba(55, 231, 255, 0.16);
+  --cyan: #37e7ff;
+  --amber: #ffc45c;
+  --red: #ff6070;
+  --text: #dce9f5;
+  --muted: #7d91a6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  color-scheme: dark;
+  font-family: var(--mono);
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  /* min-height, not height: the app pins itself to the viewport below, while
+     the dev self-test page stays scrollable. */
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 700px at 50% -10%, rgba(55, 231, 255, 0.07), transparent 60%),
+    linear-gradient(180deg, #05070c 0%, #04060a 100%);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  gap: 14px;
+  padding: 16px clamp(12px, 3vw, 28px) 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 4px rgba(55, 231, 255, 0.14), 0 0 18px rgba(55, 231, 255, 0.7);
+  animation: pulse 2.6s ease-in-out infinite;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: var(--text);
+}
+
+.brand-subtitle {
+  margin: 3px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage {
+  min-height: 0;
+  display: flex;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    #02040a;
+  box-shadow:
+    inset 0 0 90px rgba(0, 0, 0, 0.9),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.camera-video,
+.hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camera-video {
+  /* Must match VIDEO_FIT in src/config.ts - the overlay maps through the
+     identical object-fit box. */
+  object-fit: contain;
+  background: #02040a;
+}
+
+.camera-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.hud-canvas {
+  pointer-events: none;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.footer-note {
+  color: rgba(125, 145, 166, 0.7);
+}
+
+/* ----------------------------------------------------------- diagnostics */
+
+.diagnostics {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  backdrop-filter: blur(9px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(118px, auto));
+  gap: 4px 22px;
+}
+
+.diag-field {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+}
+
+.diag-key {
+  color: var(--muted);
+}
+
+.diag-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tone-ok {
+  color: var(--cyan);
+}
+.tone-warn {
+  color: var(--amber);
+}
+.tone-bad {
+  color: var(--red);
+}
+.tone-idle {
+  color: var(--muted);
+}
+
+.diag-meta {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: rgba(125, 145, 166, 0.85);
+}
+
+/* -------------------------------------------------------------- overlays */
+
+.status-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 6, 11, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.status-card {
+  width: min(420px, 100%);
+  padding: 26px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(12, 20, 31, 0.95), rgba(7, 12, 19, 0.95));
+  text-align: center;
+}
+
+.tone-error .status-card {
+  border-color: rgba(255, 96, 112, 0.35);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+}
+
+.tone-error .status-badge {
+  border-color: rgba(255, 96, 112, 0.4);
+  color: var(--red);
+}
+
+.status-title {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.status-detail {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.status-hint {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-left: 2px solid var(--border);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: left;
+  color: rgba(220, 233, 245, 0.72);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.status-progress {
+  position: relative;
+  height: 2px;
+  margin-top: 18px;
+  overflow: hidden;
+  background: rgba(55, 231, 255, 0.12);
+  border-radius: 2px;
+}
+
+.status-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: sweep 1.25s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.button {
+  margin-top: 18px;
+  padding: 9px 20px;
+  border: 1px solid rgba(55, 231, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(55, 231, 255, 0.1);
+  color: var(--cyan);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.button:hover {
+  background: rgba(55, 231, 255, 0.18);
+  border-color: rgba(55, 231, 255, 0.65);
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.button.ghost {
+  margin-top: 0;
+  padding: 7px 14px;
+  font-size: 10px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.button.ghost:hover {
+  border-color: rgba(55, 231, 255, 0.5);
+  color: var(--cyan);
+}
+
+/* ------------------------------------------------------------ animations */
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark,
+  .status-progress span {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------- responsive */
+
+@media (max-width: 720px) {
+  .app {
+    gap: 10px;
+    padding: 12px 12px 10px;
+  }
+
+  .brand-subtitle,
+  .footer-note {
+    display: none;
+  }
+
+  .diagnostics {
+    top: 10px;
+    left: 10px;
+    padding: 8px 10px;
+  }
+
+  .diag-grid {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .diag-field {
+    min-width: 132px;
+  }
+}
+
+/* --------------------------------------- dev self test (/?selftest=1 only) */
+
+.selftest {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.selftest h1 {
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.selftest h2 {
+  margin-top: 28px;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.selftest-note {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.selftest ol {
+  padding: 0;
+  margin: 18px 0 0;
+  list-style: none;
+}
+
+.selftest li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border-left: 2px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+}
+
+.selftest li.ok {
+  border-left-color: var(--cyan);
+}
+
+.selftest li.bad {
+  border-left-color: var(--red);
+  background: rgba(255, 96, 112, 0.08);
+}
+
+.selftest li b {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.selftest li.ok b {
+  color: var(--cyan);
+}
+
+.selftest li.bad b {
+  color: var(--red);
+}
+
+.selftest li span {
+  grid-column: 2;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.selftest-stage {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #02040a;
+}
+
+.selftest-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
